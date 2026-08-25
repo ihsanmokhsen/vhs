@@ -25,7 +25,7 @@
   }
 
   h1 {
-    color: #fff;
+    color: #d8d8d8;
     font-size: 60px;
     letter-spacing: 4px;
     text-transform: uppercase;
@@ -49,6 +49,136 @@
     transition: all 0.3s;
     width: min(680px, 92vw);
     aspect-ratio: 1 / 1;
+  }
+
+  /* authentic 2000s camcorder framing and unstable handheld image */
+  #viewfinder.retro-2000s-active {
+    aspect-ratio: 4 / 3;
+    animation: retro-handheld 0.34s steps(2, end) infinite;
+  }
+
+  #viewfinder.retro-2000s-active #video-el {
+    image-rendering: auto;
+  }
+
+  .retro-interlace,
+  .retro-exposure,
+  .retro-white-balance {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+  }
+
+  .retro-interlace {
+    z-index: 7;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 1px,
+      rgba(255,255,255,0.055) 1px,
+      rgba(0,0,0,0.12) 2px,
+      transparent 3px
+    );
+    mix-blend-mode: overlay;
+    opacity: 0.8;
+  }
+
+  .retro-exposure {
+    z-index: 7;
+    background: linear-gradient(105deg, transparent 30%, rgba(255,245,205,0.18), transparent 74%);
+    mix-blend-mode: screen;
+    animation: retro-exposure-drift 5.5s steps(5, end) infinite;
+  }
+
+  .retro-white-balance {
+    z-index: 7;
+    background: rgba(195, 178, 125, 0.08);
+    mix-blend-mode: color;
+    animation: retro-white-balance 3.8s steps(4, end) infinite;
+  }
+
+  #viewfinder.retro-2000s-active .retro-interlace,
+  #viewfinder.retro-2000s-active .retro-exposure,
+  #viewfinder.retro-2000s-active .retro-white-balance {
+    display: block;
+  }
+
+  @keyframes retro-handheld {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(-1px, 1px) rotate(-0.12deg); }
+    50% { transform: translate(1px, -1px) rotate(0.1deg); }
+    75% { transform: translate(0, 1px) rotate(-0.08deg); }
+  }
+
+  @keyframes retro-exposure-drift {
+    0%, 100% { opacity: 0.18; transform: translateX(-18%); }
+    40% { opacity: 0.48; transform: translateX(12%); }
+    72% { opacity: 0.25; transform: translateX(24%); }
+  }
+
+  @keyframes retro-white-balance {
+    0%, 100% { background-color: rgba(195,178,125,0.08); }
+    35% { background-color: rgba(150,180,190,0.1); }
+    68% { background-color: rgba(220,165,105,0.1); }
+  }
+
+  /* brief glitch burst when the viewfinder is clicked */
+  #viewfinder.glitch-active {
+    animation: click-glitch 0.42s steps(2, end);
+  }
+
+  #viewfinder.glitch-active::before,
+  #viewfinder.glitch-active::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 8;
+  }
+
+  #viewfinder.glitch-active::before {
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 7px,
+      rgba(220, 220, 220, 0.16) 8px,
+      transparent 10px
+    );
+    mix-blend-mode: screen;
+    animation: click-glitch-lines 0.42s steps(3, end);
+  }
+
+  #viewfinder.glitch-active::after {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 0, 50, 0.12),
+      transparent 28%,
+      rgba(0, 210, 255, 0.12)
+    );
+    mix-blend-mode: screen;
+    animation: click-glitch-chroma 0.42s steps(2, end);
+  }
+
+  @keyframes click-glitch {
+    0%, 100% { transform: translate(0); filter: none; }
+    18% { transform: translate(-5px, 1px); filter: contrast(1.35) saturate(1.4); }
+    36% { transform: translate(4px, -1px); filter: hue-rotate(18deg) contrast(1.2); }
+    54% { transform: translate(-2px, 0); filter: brightness(1.25) contrast(1.4); }
+    72% { transform: translate(3px, 1px); filter: hue-rotate(-14deg) saturate(1.5); }
+  }
+
+  @keyframes click-glitch-lines {
+    0% { transform: translateX(-12%); opacity: 0; }
+    25% { transform: translateX(8%); opacity: 1; }
+    60% { transform: translateX(-5%); opacity: 0.7; }
+    100% { transform: translateX(12%); opacity: 0; }
+  }
+
+  @keyframes click-glitch-chroma {
+    0%, 100% { clip-path: inset(0); opacity: 0; }
+    30% { clip-path: inset(18% 0 56% 0); opacity: 1; }
+    65% { clip-path: inset(64% 0 12% 0); opacity: 0.8; }
   }
 
 
@@ -145,7 +275,7 @@
   /* ── HUD text (VCR font feel) ── */
   .hud {
     position: absolute;
-    color: #fff;
+    color: #d8d8d8;
     font-family: 'VCR OSD Mono', monospace;
     font-size: clamp(32px, 5.6vw, 48px);
     font-weight: bold;
@@ -227,11 +357,11 @@
     text-align: center;
     transition: all 0.15s;
   }
-  .tone-btn:hover { border-color: #555; color: #fff; }
+  .tone-btn:hover { border-color: #555; color: #d8d8d8; }
   .tone-btn.active {
     background: #2a2a2a;
     border-color: #888;
-    color: #fff;
+    color: #d8d8d8;
   }
   .tone-swatch {
     width: 100%;
@@ -259,8 +389,8 @@
     transition: all 0.15s;
     text-align: center;
   }
-  .ctrl-btn:hover { border-color: #555; color: #fff; }
-  .ctrl-btn.active { background: #2a2a2a; border-color: #888; color: #fff; }
+  .ctrl-btn:hover { border-color: #555; color: #d8d8d8; }
+  .ctrl-btn.active { background: #2a2a2a; border-color: #888; color: #d8d8d8; }
   .ctrl-btn.danger { border-color: #500; color: #f44; }
   .ctrl-btn.danger:hover { border-color: #f44; }
   .ctrl-btn.danger.recording { background: #200; border-color: #f44; color: #f44; }
@@ -278,7 +408,21 @@
     cursor: pointer;
     transition: all 0.15s;
   }
-  .full-btn:hover { border-color: #555; color: #fff; }
+  .full-btn:hover { border-color: #555; color: #d8d8d8; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #viewfinder.glitch-active,
+    #viewfinder.glitch-active::before,
+    #viewfinder.glitch-active::after {
+      animation-duration: 0.01ms;
+    }
+
+    #viewfinder.retro-2000s-active,
+    #viewfinder.retro-2000s-active .retro-exposure,
+    #viewfinder.retro-2000s-active .retro-white-balance {
+      animation: none;
+    }
+  }
 
   /* snapshot flash */
   #flash {
@@ -311,6 +455,10 @@
     }
 
     #viewfinder {
+      width: min(94vw, 430px);
+    }
+
+    #viewfinder.retro-2000s-active {
       width: min(94vw, 430px);
     }
 

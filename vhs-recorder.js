@@ -64,6 +64,14 @@ const TONES = [
     filter: 'saturate(1.3) contrast(1.12) brightness(1.02) sepia(0.12)',
     color: 'rgba(230,165,70,0.16)',
   },
+  {
+    id: 'retro-2000s',
+    label: 'RETRO 2000s',
+    sub: 'VHS Camcorder',
+    swatch: 'linear-gradient(90deg,#b6a477,#d0c49a,#7c8b78)',
+    filter: 'blur(0.35px) brightness(1.08) contrast(0.92) saturate(0.62) sepia(0.12)',
+    color: 'rgba(192,178,132,0.2)',
+  },
 ];
 
 let currentTone = TONES[0];
@@ -112,6 +120,11 @@ function applyTone() {
   const tl = document.getElementById('tone-layer');
   tl.style.background = currentTone.color;
   tl.style.opacity = EFFECT_DEFAULTS.tone / 100;
+
+  document.getElementById('viewfinder').classList.toggle(
+    'retro-2000s-active',
+    currentTone.id === 'retro-2000s'
+  );
 }
 
 /* ── GRAIN ── */
@@ -191,20 +204,23 @@ function startRec() {
   if (!stream) return;
   recordedChunks = [];
 
-  if (!HTMLCanvasElement.prototype.captureStream) {
+  if (!HTMLCanvasElement.prototype.captureStream || typeof MediaRecorder === 'undefined') {
     document.getElementById('rec-status').textContent = 'CANVAS RECORDING TIDAK DIDUKUNG BROWSER INI';
     return;
   }
 
-  const mp4Types = [
+  const recordingTypes = [
     'video/mp4;codecs="avc1.42E01E,mp4a.40.2"',
     'video/mp4;codecs="avc1.4D401E,mp4a.40.2"',
-    'video/mp4'
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm'
   ];
-  recordingMimeType = mp4Types.find(type => MediaRecorder.isTypeSupported(type));
+  recordingMimeType = recordingTypes.find(type => MediaRecorder.isTypeSupported(type));
 
   if (!recordingMimeType) {
-    document.getElementById('rec-status').textContent = 'MP4 TIDAK DIDUKUNG BROWSER INI';
+    document.getElementById('rec-status').textContent = 'FORMAT VIDEO TIDAK DIDUKUNG BROWSER INI';
     return;
   }
 
@@ -228,6 +244,7 @@ function startRec() {
   document.getElementById('btn-rec').textContent = '⏹ STOP';
   document.getElementById('btn-rec').classList.add('recording');
   document.getElementById('rec-status').textContent = 'RECORDING…';
+  document.getElementById('btn-dl-video').textContent = `SAVE RECORDING (.${getFileExtension(recordingMimeType).toUpperCase()})`;
   drawRecordingFrame();
 }
 
@@ -254,12 +271,60 @@ function drawRecordingFrame() {
 
 function downloadVideo() {
   if (!recordedChunks.length || !recordingMimeType) return;
-  const blob = new Blob(recordedChunks, { type: 'video/mp4' });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
-  a.href = url; a.download = `vhs-${Date.now()}.mp4`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const extension = getFileExtension(recordingMimeType);
+  const blob = new Blob(recordedChunks, { type: recordingMimeType });
+  saveBlob(blob, `vhs-${Date.now()}.${extension}`, 'video');
+}
+
+function getFileExtension(mimeType) {
+  return mimeType.startsWith('video/webm') ? 'webm' : 'mp4';
+}
+
+async function saveBlob(blob, filename, kind) {
+  const file = typeof File === 'function'
+    ? new File([blob], filename, { type: blob.type })
+    : null;
+
+  // Mobile browsers handle downloads most reliably through the native share sheet.
+  let canShareFile = false;
+  try {
+    canShareFile = Boolean(
+      file && navigator.share &&
+      (!navigator.canShare || navigator.canShare({ files: [file] }))
+    );
+  } catch (error) {
+    canShareFile = false;
+  }
+
+  if (canShareFile) {
+    try {
+      await navigator.share({
+        files: [file],
+        title: kind === 'video' ? 'VHS Recording' : 'VHS Snapshot',
+        text: kind === 'video'
+          ? 'Pilih Save Video untuk menyimpan ke Galeri/Photos.'
+          : 'Pilih Save Image untuk menyimpan ke Galeri/Photos.'
+      });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  document.getElementById('rec-status').textContent = kind === 'video'
+    ? 'TEKAN SHARE · PILIH SAVE VIDEO UNTUK GALERI'
+    : 'TEKAN SHARE · PILIH SAVE IMAGE UNTUK GALERI';
 }
 
 /* ── SNAPSHOT ── */
@@ -279,10 +344,7 @@ function takeSnapshot() {
   renderFrame(c);
 
   c.toBlob(blob => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `vhs-snap-${Date.now()}.png`;
-    a.click(); URL.revokeObjectURL(url);
+    if (blob) saveBlob(blob, `vhs-snap-${Date.now()}.png`, 'image');
   }, 'image/png');
 }
 
@@ -316,6 +378,21 @@ function renderFrame(canvas) {
     ctx.fillRect(0, y+2, width, 2);
   }
   ctx.globalAlpha = 1;
+
+  // Extra 2000s camcorder artifacts are rendered into snapshots and recordings too.
+  if (currentTone.id === 'retro-2000s') {
+    ctx.globalAlpha = 0.72;
+    for (let y = 1; y < height; y += 3) {
+      ctx.fillStyle = y % 6 === 1 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.09)';
+      ctx.fillRect(0, y, width, 1);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = 'rgba(255,242,202,0.09)';
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = 'rgba(174,194,188,0.035)';
+    ctx.fillRect(0, 0, width, height);
+  }
 
   // vignette
   const vigOpacity = EFFECT_DEFAULTS.vignette / 100;
@@ -416,6 +493,21 @@ function drawVideoWithFisheye(ctx, video, width, height) {
 }
 
 /* ── EVENT LISTENERS ── */
+const viewfinder = document.getElementById('viewfinder');
+
+function triggerClickGlitch() {
+  viewfinder.classList.remove('glitch-active');
+  // Force a reflow so consecutive clicks restart the burst animation.
+  void viewfinder.offsetWidth;
+  viewfinder.classList.add('glitch-active');
+}
+
+viewfinder.addEventListener('click', triggerClickGlitch);
+viewfinder.addEventListener('animationend', event => {
+  if (event.animationName === 'click-glitch') {
+    viewfinder.classList.remove('glitch-active');
+  }
+});
 document.getElementById('btn-rec').addEventListener('click', toggleRec);
 document.getElementById('btn-snap').addEventListener('click', takeSnapshot);
 document.getElementById('btn-save-snapshot').addEventListener('click', takeSnapshot);
