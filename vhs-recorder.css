@@ -1,0 +1,387 @@
+  @font-face {
+    font-family: 'VCR OSD Mono';
+    src: url('VCR_OSD_MONO_1.001.ttf') format('truetype');
+    font-display: swap;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  .card-wide { grid-column: 1 / -1; }
+  #rec-status { font-size: 34px; color: #aaa; letter-spacing: 1px; margin-top: 14px; }
+  .glitch-line-one { animation-delay: -2s; animation-duration: 7s; }
+  .glitch-line-two { animation-delay: -5s; animation-duration: 11s; opacity: 0.5; }
+
+  body {
+    background: #0a0a0a;
+    font-family: 'VCR OSD Mono', monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+    gap: 16px;
+    color: #ccc;
+    overflow-x: hidden;
+  }
+
+  h1 {
+    color: #fff;
+    font-size: 60px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    opacity: 0.5;
+  }
+
+  /* ── VIEWFINDER ── */
+  #viewfinder-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+  }
+
+  #viewfinder {
+    position: relative;
+    overflow: hidden;
+    background: #000;
+    cursor: pointer;
+    transition: all 0.3s;
+    width: min(680px, 92vw);
+    aspect-ratio: 1 / 1;
+  }
+
+
+  #video-el {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* ── TONE / LUT overlay (mix-blend-mode approach) ── */
+  #tone-layer {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.55;
+    mix-blend-mode: color;
+    transition: background 0.4s;
+  }
+
+  /* ── GRAIN canvas ── */
+  #grain-canvas {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0.18;
+    mix-blend-mode: screen;
+  }
+
+  /* ── VHS OVERLAY ── */
+  #vhs-overlay {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  /* scanlines */
+  .scanlines {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 2px,
+      rgba(0,0,0,0.18) 2px,
+      rgba(0,0,0,0.18) 4px
+    );
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* vignette */
+  .vignette {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.7) 100%);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* horizontal glitch lines */
+  .glitch-line {
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: rgba(255,255,255,0.06);
+    animation: glitch-move 8s linear infinite;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  @keyframes glitch-move {
+    0%   { top: -5%; opacity: 0; }
+    5%   { opacity: 1; }
+    95%  { opacity: 1; }
+    100% { top: 105%; opacity: 0; }
+  }
+
+  /* chromatic abberation left/right edge bands */
+  .chroma-edge {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 6px;
+    z-index: 6;
+    pointer-events: none;
+    animation: chroma-pulse 0.12s steps(1) infinite;
+  }
+  .chroma-edge.left  { left: 0;  background: rgba(255,0,0,0.08); }
+  .chroma-edge.right { right: 0; background: rgba(0,0,255,0.08); }
+
+  @keyframes chroma-pulse {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0; }
+  }
+
+  /* ── HUD text (VCR font feel) ── */
+  .hud {
+    position: absolute;
+    color: #fff;
+    font-family: 'VCR OSD Mono', monospace;
+    font-size: clamp(32px, 5.6vw, 48px);
+    font-weight: bold;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 0 rgba(255,0,0,0.5), -1px 0 0 rgba(0,255,255,0.3);
+    user-select: none;
+    z-index: 10;
+  }
+
+  #hud-play  { top: 5%; left: 4%; }
+  #hud-time  { top: 5%; right: 4%; }
+  #hud-clock { bottom: 10%; right: 4%; text-align: right; line-height: 1.5; }
+  #hud-mode  { bottom: 5%; left: 4%; font-size: clamp(28px, 4vw, 38px); opacity: 0.6; }
+
+  #hud-rec {
+    top: 5%; left: 4%;
+    display: none;
+    align-items: center;
+    gap: 6px;
+  }
+  #hud-rec .rec-dot {
+    width: clamp(6px,1.2vw,10px);
+    height: clamp(6px,1.2vw,10px);
+    border-radius: 50%;
+    background: red;
+  }
+
+  /* no-camera placeholder */
+  #no-cam {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: #000;
+    z-index: 1;
+  }
+  #no-cam-inner {
+    text-align: center; color: #333; font-family: 'VCR OSD Mono', monospace;
+  }
+  #no-cam-inner svg { display: block; margin: 0 auto 10px; opacity: 0.25; }
+  #no-cam-inner p { font-size: 38px; letter-spacing: 2px; }
+
+  /* ── PANEL ── */
+  #panel {
+    width: min(740px, 96vw);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .card {
+    background: #111;
+    border: 1px solid #222;
+    border-radius: 6px;
+    padding: 14px 16px;
+  }
+  .card h3 {
+    font-size: 42px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 12px;
+  }
+
+  /* tone presets */
+  .tone-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .tone-btn {
+    padding: 7px 4px;
+    border: 1px solid #333;
+    border-radius: 4px;
+    background: #1a1a1a;
+    color: #aaa;
+    font-family: 'VCR OSD Mono', monospace;
+    font-size: 38px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .tone-btn:hover { border-color: #555; color: #fff; }
+  .tone-btn.active {
+    background: #2a2a2a;
+    border-color: #888;
+    color: #fff;
+  }
+  .tone-swatch {
+    width: 100%;
+    height: 5px;
+    border-radius: 2px;
+    margin-bottom: 5px;
+  }
+  .tone-sub { font-size: 30px; opacity: 0.5; }
+
+  /* orientation & controls */
+  .btn-row {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .ctrl-btn {
+    flex: 1;
+    padding: 9px 6px;
+    border: 1px solid #333;
+    border-radius: 4px;
+    background: #1a1a1a;
+    color: #aaa;
+    font-family: 'VCR OSD Mono', monospace;
+    font-size: 42px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .ctrl-btn:hover { border-color: #555; color: #fff; }
+  .ctrl-btn.active { background: #2a2a2a; border-color: #888; color: #fff; }
+  .ctrl-btn.danger { border-color: #500; color: #f44; }
+  .ctrl-btn.danger:hover { border-color: #f44; }
+  .ctrl-btn.danger.recording { background: #200; border-color: #f44; color: #f44; }
+
+  .full-btn {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #333;
+    border-radius: 4px;
+    background: #1a1a1a;
+    color: #aaa;
+    font-family: 'VCR OSD Mono', monospace;
+    font-size: 42px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .full-btn:hover { border-color: #555; color: #fff; }
+
+  /* snapshot flash */
+  #flash {
+    position: fixed; inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 9999;
+    transition: opacity 0.05s;
+  }
+  #flash.snap { opacity: 0.85; transition: opacity 0.05s; }
+
+  footer {
+    font-size: 34px;
+    letter-spacing: 2px;
+    color: #333;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 520px) {
+    body {
+      width: 100%;
+      padding: 12px 10px 18px;
+      gap: 12px;
+    }
+
+    h1 {
+      font-size: clamp(24px, 8vw, 32px);
+      letter-spacing: 2px;
+    }
+
+    #viewfinder {
+      width: min(94vw, 430px);
+    }
+
+    .hud {
+      font-size: clamp(20px, 7vw, 32px);
+      letter-spacing: 1px;
+    }
+
+    #hud-mode {
+      font-size: clamp(16px, 5vw, 24px);
+    }
+
+    #no-cam-inner p {
+      font-size: clamp(14px, 4.5vw, 20px);
+      padding: 0 16px;
+    }
+
+    #panel {
+      width: 100%;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .card {
+      padding: 12px;
+    }
+
+    .card h3 {
+      font-size: clamp(16px, 4.5vw, 22px);
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+    }
+
+    .tone-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .tone-btn {
+      min-height: 58px;
+      padding: 8px 4px;
+      font-size: clamp(13px, 3.8vw, 17px);
+    }
+
+    .tone-sub {
+      font-size: clamp(10px, 2.8vw, 13px);
+    }
+
+    .tone-swatch {
+      height: 4px;
+    }
+
+    .btn-row {
+      gap: 8px;
+    }
+
+    .ctrl-btn,
+    .full-btn {
+      font-size: clamp(14px, 3.8vw, 18px);
+      letter-spacing: 1px;
+      padding: 10px 8px;
+    }
+
+    #rec-status {
+      font-size: clamp(12px, 3.5vw, 16px);
+      margin-top: 10px;
+    }
+
+    footer {
+      font-size: clamp(10px, 2.8vw, 13px);
+      letter-spacing: 1px;
+      text-align: center;
+    }
+  }
